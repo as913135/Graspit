@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GraspIt - Space Education Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, createContext, useContext } = React;
+
+    // App context for state management
+    const AppContext = createContext();
+
+    // Sample database simulation
+    const mockDatabase = {
+      users: [
+        { id: 1, email: 'admin@GraspIt.com', password: 'admin123', role: 'admin', name: 'Admin User' },
+        { id: 2, email: 'student1@GraspIt.com', password: 'student123', role: 'student', name: 'John Student', bio: 'High school student interested in math and science', contact: 'john.student@email.com', rating: 4.5 },
+        { id: 3, email: 'teacher1@GraspIt.com', password: 'teacher123', role: 'teacher', name: 'Dr. Smith', bio: 'Physics professor with 10 years of experience', contact: 'dr.smith@email.com', rating: 4.8, hourlyRate: 500 },
+        { id: 4, email: 'student2@GraspIt.com', password: 'student123', role: 'student', name: 'Emma Learner', bio: 'College student majoring in computer science', contact: 'emma.learner@email.com', rating: 4.2 },
+        { id: 5, email: 'teacher2@GraspIt.com', password: 'teacher123', role: 'teacher', name: 'Prof. Johnson', bio: 'Mathematics expert with a passion for teaching', contact: 'prof.johnson@email.com', rating: 4.7, hourlyRate: 450 },
+        { id: 6, email: 'parent1@GraspIt.com', password: 'parent123', role: 'parent', name: 'Mrs. Davis', bio: 'Parent of two students', contact: 'mrs.davis@email.com' },
+        { id: 7, email: 'nischay@GraspIt.com', password: 'nischay123', role: 'teacher', name: 'Nischay Sharma', bio: 'High school student with a passion for astronomy', contact: 'nischay.sharma@email.com', rating: 4.6, hourlyRate: 300 },
+        { id: 8, email: 'student3@GraspIt.com', password: 'student123', role: 'student', name: 'Aaryan', bio: 'Curious learner with a love for space exploration', contact: 'aaryan@email.com', rating: 4.9 },
+        { id: 9, email: 'shatakshi@GraspIt.com', password: 'shatakshi123', role: 'teacher', name: 'Shatakshi Gupta', bio: 'Science enthusiast and experienced tutor', contact: 'shatakshi@gmail.com', rating: 4.8, hourlyRate: 600 },
+        { id: 10, email: 'aditi@GraspIt.com', password: 'aditi123', role: 'teacher', name: 'Aditi', bio: 'Aspiring astronaut with a passion for space', contact: 'aditi@email.com', rating: 4.7, hourlyRate: 550 },
+      ],
+      ratings: [
+        { id: 1, fromUserId: 2, toUserId: 3, rating: 5, comment: 'Excellent teacher!' },
+        { id: 2, fromUserId: 4, toUserId: 3, rating: 4.5, comment: 'Very knowledgeable' },
+        { id: 3, fromUserId: 3, toUserId: 2, rating: 4.5, comment: 'Hardworking student' },
+        { id: 4, fromUserId: 5, toUserId: 4, rating: 4, comment: 'Consistent performer' }
+      ],
+      payments: []
+    };
+
+    // Initialize localStorage with mock data
+    if (!localStorage.getItem('GraspItDB')) {
+      localStorage.setItem('GraspItDB', JSON.stringify(mockDatabase));
+    }
+
+    // Main App Component
+    function App() {
+      const [currentView, setCurrentView] = useState('home');
+      const [user, setUser] = useState(null);
+      const [database, setDatabase] = useState(JSON.parse(localStorage.getItem('GraspItDB')));
+
+      // Update localStorage when database changes
+      useEffect(() => {
+        localStorage.setItem('GraspItDB', JSON.stringify(database));
+      }, [database]);
+
+      // Initialize particles.js for the space background
+      useEffect(() => {
+        if (currentView === 'home') {
+          particlesJS('particles-js', {
+            particles: {
+              number: { value: 100, density: { enable: true, value_area: 800 } },
+              color: { value: "#ffffff" },
+              shape: { type: "circle" },
+              opacity: { value: 0.5, random: true },
+              size: { value: 3, random: true },
+              line_linked: {
+                enable: true,
+                distance: 150,
+                color: "#ffffff",
+                opacity: 0.4,
+                width: 1
+              },
+              move: {
+                enable: true,
+                speed: 2,
+                direction: "none",
+                random: true,
+                straight: false,
+                out_mode: "out",
+                bounce: false
+              }
+            },
+            interactivity: {
+              detect_on: "canvas",
+              events: {
+                onhover: { enable: true, mode: "grab" },
+                onclick: { enable: true, mode: "push" },
+                resize: true
+              }
+            },
+            retina_detect: true
+          });
+        }
+      }, [currentView]);
+
+      const loginUser = (userData) => {
+        setUser(userData);
+      };
+
+      const logoutUser = () => {
+        setUser(null);
+        setCurrentView('home');
+      };
+
+      const addUser = (userData) => {
+        const newUser = {
+          ...userData,
+          id: Math.max(...database.users.map(u => u.id)) + 1,
+          rating: 0
+        };
+        const updatedDB = {
+          ...database,
+          users: [...database.users, newUser]
+        };
+        setDatabase(updatedDB);
+      };
+
+      const addRating = (ratingData) => {
+        const newRating = {
+          ...ratingData,
+          id: Math.max(...database.ratings.map(r => r.id)) + 1
+        };
+        const updatedDB = {
+          ...database,
+          ratings: [...database.ratings, newRating]
+        };
+        setDatabase(updatedDB);
+      };
+
+      const addPayment = (paymentData) => {
+        const newPayment = {
+          ...paymentData,
+          id: Math.max(...database.payments.map(p => p.id || 0)) + 1,
+          date: new Date().toISOString(),
+          status: 'completed'
+        };
+        const updatedDB = {
+          ...database,
+          payments: [...database.payments, newPayment]
+        };
+        setDatabase(updatedDB);
+      };
+
+      return (
+        <AppContext.Provider value={{
+          currentView, setCurrentView,
+          user, loginUser, logoutUser,
+          database, addUser, addRating, addPayment
+        }}>
+          <div className="min-h-screen bg-gray-900 text-white">
+            {currentView === 'home' && <HomePage />}
+            {currentView === 'login' && <LoginPage />}
+            {currentView === 'register' && <RegisterPage />}
+            {currentView === 'dashboard' && <DashboardPage />}
+            {currentView === 'profiles' && <ProfilesPage />}
+            {currentView === 'payment' && <PaymentPage />}
+            {currentView === 'admin' && <AdminPage />}
+          </div>
+        </AppContext.Provider>
+      );
+    }
+
+    // Home Page with Space Theme
+    function HomePage() {
+      const { setCurrentView } = useContext(AppContext);
+      
+      return (
+        <div className="relative min-h-screen overflow-hidden">
+          <div id="particles-js" className="absolute w-full h-full"></div>
+          
+          <div className="relative z-10 container mx-auto px-6 py-12">
+            <header className="flex justify-between items-center mb-16">
+              <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-600">
+                GraspIt
+              </h1>
+              <div className="space-x-4">
+                <button 
+                  onClick={() => setCurrentView('login')}
+                  className="bg-blue-600 hover:bg-blue-700 px-6 py-2 rounded-lg transition duration-300"
+                >
+                  Login
+                </button>
+                <button 
+                  onClick={() => setCurrentView('register')}
+                  className="bg-purple-600 hover:bg-purple-700 px-6 py-2 rounded-lg transition duration-300"
+                >
+                  Register
+                </button>
+              </div>
+            </header>
+            
+            <main className="text-center mt-20">
+              <h2 className="text-5xl font-bold mb-6">
+                Explore the <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-600">Universe</span> of Learning
+              </h2>
+              <p className="text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
+                Connect students with expert teachers across the galaxy of knowledge. 
+                Learn, teach, and grow together in our cosmic educational community.
+              </p>
+              
+              <div className="flex justify-center space-x-6 mt-12">
+                <div className="bg-gray-800 bg-opacity-50 backdrop-blur-lg p-6 rounded-xl max-w-md">
+                  <i className="fas fa-user-graduate text-4xl text-blue-400 mb-4"></i>
+                  <h3 className="text-2xl font-semibold mb-2">For Students</h3>
+                  <p className="text-gray-300">
+                    Discover expert teachers, book sessions, and expand your knowledge across the cosmos of subjects.
+                  </p>
+                </div>
+                
+                <div className="bg-gray-800 bg-opacity-50 backdrop-blur-lg p-6 rounded-xl max-w-md">
+                  <i className="fas fa-chalkboard-teacher text-4xl text-purple-400 mb-4"></i>
+                  <h3 className="text-2xl font-semibold mb-2">For Teachers</h3>
+                  <p className="text-gray-300">
+                    Share your expertise, connect with eager learners, and build your teaching legacy among the stars.
+                  </p>
+                </div>
+              </div>
+              
+              <button 
+                onClick={() => setCurrentView('register')}
+                className="mt-12 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 px-8 py-3 rounded-lg text-lg font-semibold transition duration-300"
+              >
+                Start Your Journey
+              </button>
+            </main>
+          </div>
+        </div>
+      );
+    }
+
+    // Login Page
+    function LoginPage() {
+      const { setCurrentView, loginUser, database } = useContext(AppContext);
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [error, setError] = useState('');
+
+      const handleLogin = (e) => {
+        e.preventDefault();
+        const user = database.users.find(u => u.email === email && u.password === password);
+        
+        if (user) {
+          loginUser(user);
+          setCurrentView('dashboard');
+        } else {
+          setError('Invalid email or password');
+        }
+      };
+
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-md w-full space-y-8 bg-gray-800 p-10 rounded-xl shadow-2xl">
+            <div>
+              <h2 className="mt-6 text-center text-3xl font-extrabold text-white">
+                Sign in to your account
+              </h2>
+              <p className="mt-2 text-center text-sm text-gray-400">
+                Embark on your cosmic learning journey
+              </p>
+            </div>
+            <form className="mt-8 space-y-6" onSubmit={handleLogin}>
+              {error && <div className="text-red-500 text-center">{error}</div>}
+              <div className="rounded-md shadow-sm space-y-4">
+                <div>
+                  <label htmlFor="email" className="block text-sm font-medium text-gray-300">
+                    Email address
+                  </label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    className="mt-1 appearance-none relative block w-full px-3 py-3 border border-gray-700 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+                    placeholder="Enter your email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="password" className="block text-sm font-medium text-gray-300">
+                    Password
+                  </label>
+                  <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    className="mt-1 appearance-none relative block w-full px-3 py-3 border border-gray-700 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <button
+                  type="submit"
+                  className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-300"
+                >
+                  Sign in
+                </button>
+              </div>
+              
+              <div className="text-center">
+                <button
+                  type="button"
+                  className="text-blue-400 hover:text-blue-300 text-sm"
+                  onClick={() => setCurrentView('home')}
+                >
+                  Back to Home
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // Register Page
+    function RegisterPage() {
+      const { setCurrentView, addUser } = useContext(AppContext);
+      const [formData, setFormData] = useState({
+        name: '',
+        email: '',
+        password: '',
+        role: 'student',
+        bio: '',
+        contact: ''
+      });
+      const [error, setError] = useState('');
+
+      const handleChange = (e) => {
+        setFormData({
+          ...formData,
+          [e.target.name]: e.target.value
+        });
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        
+        // Basic validation
+        if (!formData.name || !formData.email || !formData.password) {
+          setError('Please fill in all required fields');
+          return;
+        }
+        
+        addUser(formData);
+        setCurrentView('login');
+      };
+
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-md w-full space-y-8 bg-gray-800 p-10 rounded-xl shadow-2xl">
+            <div>
+              <h2 className="mt-6 text-center text-3xl font-extrabold text-white">
+                Create your account
+              </h2>
+              <p className="mt-2 text-center text-sm text-gray-400">
+                Join our cosmic learning community
+              </p>
+            </div>
+            <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+              {error && <div className="text-red-500 text-center">{error}</div>}
+              <div className="rounded-md shadow-sm space-y-4">
+                <div>
+                  <label htmlFor="name" className="block text-sm font-medium text-gray-300">
+                    Full Name
+                  </label>
+                  <input
+                    id="name"
+                    name="name"
+                    type="text"
+                    required
+                    className="mt-1 appearance-none relative block w-full px-3 py-3 border border-gray-700 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+                    placeholder="Enter your full name"
+                    value={formData.name}
+                    onChange={handleChange}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="email" className="block text-sm font-medium text-gray-300">
+                    Email address
+                  </label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    required
+                    className="mt-1 appearance-none relative block w-full px-3 py-3 border border-gray-700 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+                    placeholder="Enter your email"
+                    value={formData.email}
+                    onChange={handleChange}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="password" className="block text-sm font-medium text-gray-300">
+                    Password
+                  </label>
+                  <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    required
+                    className="mt-1 appearance-none relative block w-full px-3 py-3 border border-gray-700 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+                    placeholder="Create a password"
+                    value={formData.password}
+                    onChange={handleChange}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="role" className="block text-sm font-medium text-gray-300">
+                    I am a
+                  </label>
+                  <select
+                    id="role"
+                    name="role"
+                    className="mt-1 appearance-none relative block w-full px-3 py-3 border border-gray-700 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+                    value={formData.role}
+                    onChange={handleChange}
+                  >
+                    <option value="student">Student</option>
+                    <option value="teacher">Teacher</option>
+                    <option value="parent">Parent</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="bio" className="block text-sm font-medium text-gray-300">
+                    Bio
+                  </label>
+                  <textarea
+                    id="bio"
+                    name="bio"
+                    rows="3"
+                    className="mt-1 appearance-none relative block w-full px-3 py-3 border border-gray-700 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+                    placeholder="Tell us about yourself"
+                    value={formData.bio}
+                    onChange={handleChange}
+                  ></textarea>
+                </div>
+                <div>
+                  <label htmlFor="contact" className="block text-sm font-medium text-gray-300">
+                    Contact Information
+                  </label>
+                  <input
+                    id="contact"
+                    name="contact"
+                    type="text"
+                    className="mt-1 appearance-none relative block w-full px-3 py-3 border border-gray-700 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+                    placeholder="Email or phone number"
+                    value={formData.contact}
+                    onChange={handleChange}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <button
+                  type="submit"
+                  className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 transition duration-300"
+                >
+                  Create Account
+                </button>
+              </div>
+              
+              <div className="text-center">
+                <button
+                  type="button"
+                  className="text-blue-400 hover:text-blue-300 text-sm"
+                  onClick={() => setCurrentView('home')}
+                >
+                  Back to Home
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // Dashboard Page
+    function DashboardPage() {
+      const { user, setCurrentView, logoutUser } = useContext(AppContext);
+      
+      return (
+        <div className="min-h-screen bg-gray-900">
+          <header className="bg-gray-800 shadow-lg">
+            <div className="container mx-auto px-6 py-4 flex justify-between items-center">
+              <h1 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-600">
+                GraspIt Dashboard
+              </h1>
+              <div className="flex items-center space-x-4">
+                <span className="text-gray-300">Hello, {user?.name}</span>
+                <button 
+                  onClick={logoutUser}
+                  className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg transition duration-300"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+          </header>
+          
+          <main className="container mx-auto px-6 py-8">
+            <div className="mb-8">
+              <h2 className="text-3xl font-bold mb-4">Welcome to Your Dashboard</h2>
+              <p className="text-gray-300">
+                You are logged in as a <span className="font-semibold">{user?.role}</span>. 
+                Explore the features available to you.
+              </p>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {(user?.role === 'student' || user?.role === 'parent') && (
+                <>
+                  <div className="bg-gray-800 p-6 rounded-xl shadow-lg hover:transform hover:scale-105 transition duration-300">
+                    <i className="fas fa-chalkboard-teacher text-4xl text-blue-400 mb-4"></i>
+                    <h3 className="text-xl font-semibold mb-2">Find Teachers</h3>
+                    <p className="text-gray-300 mb-4">
+                      Browse our expert teachers and find the perfect match for your learning needs.
+                    </p>
+                    <button 
+                      onClick={() => setCurrentView('profiles')}
+                      className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition duration-300"
+                    >
+                      Explore Teachers
+                    </button>
+                  </div>
+                  
+                  <div className="bg-gray-800 p-6 rounded-xl shadow-lg hover:transform hover:scale-105 transition duration-300">
+                    <i className="fas fa-star text-4xl text-yellow-400 mb-4"></i>
+                    <h3 className="text-xl font-semibold mb-2">Rate Teachers</h3>
+                    <p className="text-gray-300 mb-4">
+                      Share your experience and help others find the best teachers.
+                    </p>
+                    <button 
+                      onClick={() => setCurrentView('profiles')}
+                      className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition duration-300"
+                    >
+                      Rate Now
+                    </button>
+                  </div>
+                </>
+              )}
+              
+              {user?.role === 'teacher' && (
+                <>
+                  <div className="bg-gray-800 p-6 rounded-xl shadow-lg hover:transform hover:scale-105 transition duration-300">
+                    <i className="fas fa-user-graduate text-4xl text-green-400 mb-4"></i>
+                    <h3 className="text-xl font-semibold mb-2">View Students</h3>
+                    <p className="text-gray-300 mb-4">
+                      See the students in our platform and connect with potential learners.
+                    </p>
+                    <button 
+                      onClick={() => setCurrentView('profiles')}
+                      className="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg transition duration-300"
+                    >
+                      View Students
+                    </button>
+                  </div>
+                  
+                  <div className="bg-gray-800 p-6 rounded-xl shadow-lg hover:transform hover:scale-105 transition duration-300">
+                    <i className="fas fa-star text-4xl text-yellow-400 mb-4"></i>
+                    <h3 className="text-xl font-semibold mb-2">Your Ratings</h3>
+                    <p className="text-gray-300 mb-4">
+                      See how students have rated your teaching and feedback.
+                    </p>
+                    <button 
+                      onClick={() => setCurrentView('profiles')}
+                      className="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg transition duration-300"
+                    >
+                      Check Ratings
+                    </button>
+                  </div>
+                </>
+              )}
+              
+              {user?.role === 'admin' && (
+                <>
+                  <div className="bg-gray-800 p-6 rounded-xl shadow-lg hover:transform hover:scale-105 transition duration-300">
+                    <i className="fas fa-users-cog text-4xl text-red-400 mb-4"></i>
+                    <h3 className="text-xl font-semibold mb-2">Admin Panel</h3>
+                    <p className="text-gray-300 mb-4">
+                      Manage users, view all data, and monitor platform activity.
+                    </p>
+                    <button 
+                      onClick={() => setCurrentView('admin')}
+                      className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg transition duration-300"
+                    >
+                      Admin Dashboard
+                    </button>
+                  </div>
+                  
+                  <div className="bg-gray-800 p-6 rounded-xl shadow-lg hover:transform hover:scale-105 transition duration-300">
+                    <i className="fas fa-database text-4xl text-purple-400 mb-4"></i>
+                    <h3 className="text-xl font-semibold mb-2">All Users</h3>
+                    <p className="text-gray-300 mb-4">
+                      View and manage all users, payments, and ratings in the system.
+                    </p>
+                    <button 
+                      onClick={() => setCurrentView('profiles')}
+                      className="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg transition duration-300"
+                    >
+                      View All
+                    </button>
+                  </div>
+                </>
+              )}
+              
+              <div className="bg-gray-800 p-6 rounded-xl shadow-lg hover:transform hover:scale-105 transition duration-300">
+                <i className="fas fa-credit-card text-4xl text-indigo-400 mb-4"></i>
+                <h3 className="text-xl font-semibold mb-2">Payment System</h3>
+                <p className="text-gray-300 mb-4">
+                  Securely pay for tutoring sessions or view your payment history.
+                </p>
+                <button 
+                  onClick={() => setCurrentView('payment')}
+                  className="bg-indigo-600 hover:bg-indigo-700 px-4 py-2 rounded-lg transition duration-300"
+                >
+                  Payment Options
+                </button>
+              </div>
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    // Profiles Page
+    function ProfilesPage() {
+      const { user, database, setCurrentView, addRating } = useContext(AppContext);
+      const [ratingForm, setRatingForm] = useState({ toUserId: '', rating: 5, comment: '' });
+
+      // Determine which profiles to show based on user role
+      let profiles = [];
+      if (user?.role === 'student' || user?.role === 'parent') {
+        profiles = database.users.filter(u => u.role === 'teacher');
+      } else if (user?.role === 'teacher') {
+        profiles = database.users.filter(u => u.role === 'student');
+      } else if (user?.role === 'admin') {
+        profiles = database.users;
+      }
+
+      const handleRatingSubmit = (e) => {
+        e.preventDefault();
+        if (ratingForm.toUserId && ratingForm.comment) {
+          addRating({
+            fromUserId: user.id,
+            toUserId: parseInt(ratingForm.toUserId),
+            rating: parseInt(ratingForm.rating),
+            comment: ratingForm.comment
+          });
+          setRatingForm({ toUserId: '', rating: 5, comment: '' });
+          alert('Rating submitted successfully!');
+        }
+      };
+
+      return (
+        <div className="min-h-screen bg-gray-900">
+          <header className="bg-gray-800 shadow-lg">
+            <div className="container mx-auto px-6 py-4 flex justify-between items-center">
+              <h1 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-600">
+                {user?.role === 'admin' ? 'All Users' : (user?.role === 'teacher' ? 'Students' : 'Teachers')}
+              </h1>
+              <button 
+                onClick={() => setCurrentView('dashboard')}
+                className="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg transition duration-300"
+              >
+                Back to Dashboard
+              </button>
+            </div>
+          </header>
+          
+          <main className="container mx-auto px-6 py-8">
+            {/* Rating Form */}
+            {(user?.role === 'student' || user?.role === 'parent') && (
+              <div className="bg-gray-800 p-6 rounded-xl shadow-lg mb-8">
+                <h3 className="text-xl font-semibold mb-4">Rate a Teacher</h3>
+                <form onSubmit={handleRatingSubmit} className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-1">
+                      Select Teacher
+                    </label>
+                    <select
+                      value={ratingForm.toUserId}
+                      onChange={(e) => setRatingForm({...ratingForm, toUserId: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-700 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                      required
+                    >
+                      <option value="">Choose a teacher</option>
+                      {database.users
+                        .filter(u => u.role === 'teacher')
+                        .map(teacher => (
+                          <option key={teacher.id} value={teacher.id}>
+                            {teacher.name}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-1">
+                      Rating (1-5)
+                    </label>
+                    <select
+                      value={ratingForm.rating}
+                      onChange={(e) => setRatingForm({...ratingForm, rating: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-700 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                      required
+                    >
+                      {[1, 2, 3, 4, 5].map(num => (
+                        <option key={num} value={num}>
+                          {num} {num === 1 ? 'Star' : 'Stars'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-1">
+                      Your Comment
+                    </label>
+                    <textarea
+                      value={ratingForm.comment}
+                      onChange={(e) => setRatingForm({...ratingForm, comment: e.target.value})}
+                      rows="3"
+                      className="w-full px-3 py-2 border border-gray-700 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                      placeholder="Share your experience with this teacher"
+                      required
+                    ></textarea>
+                  </div>
+                  
+                  <button
+                    type="submit"
+                    className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition duration-300"
+                  >
+                    Submit Rating
+                  </button>
+                </form>
+              </div>
+            )}
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {profiles.map(profile => (
+                <div key={profile.id} className="bg-gray-800 p-6 rounded-xl shadow-lg hover:transform hover:scale-105 transition duration-300">
+                  <div className="flex items-center mb-4">
+                    <div className="w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center text-white text-2xl font-bold">
+                      {profile.name.charAt(0)}
+                    </div>
+                    <div className="ml-4">
+                      <h3 className="text-xl font-semibold">{profile.name}</h3>
+                      <p className="text-gray-400 capitalize">{profile.role}</p>
+                      {profile.rating > 0 && (
+                        <div className="flex items-center mt-1">
+                          {[...Array(5)].map((_, i) => (
+                            <i 
+                              key={i} 
+                              className={`fas fa-star ${i < Math.floor(profile.rating) ? 'text-yellow-400' : 'text-gray-500'} ${i === Math.floor(profile.rating) && profile.rating % 1 > 0 ? 'text-yellow-400' : ''}`}
+                            ></i>
+                          ))}
+                          <span className="ml-2 text-sm text-gray-300">{profile.rating.toFixed(1)}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <p className="text-gray-300 mb-4">{profile.bio}</p>
+                  
+                  <div className="mb-4">
+                    <h4 className="text-sm font-medium text-gray-400 mb-1">Contact:</h4>
+                    <p className="text-blue-300">{profile.contact}</p>
+                  </div>
+                  
+                  {profile.role === 'teacher' && profile.hourlyRate && (
+                    <div className="mb-4">
+                      <h4 className="text-sm font-medium text-gray-400 mb-1">Hourly Rate:</h4>
+                      <p className="text-green-400">₹{profile.hourlyRate}/hour</p>
+                    </div>
+                  )}
+                  
+                  {user?.role !== 'admin' && (
+                    <button 
+                      onClick={() => setCurrentView('payment')}
+                      className="w-full bg-indigo-600 hover:bg-indigo-700 px-4 py-2 rounded-lg transition duration-300 mt-4"
+                    >
+                      {profile.role === 'teacher' ? 'Book Session' : 'Contact Student'}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    // Payment Page
+    function PaymentPage() {
+      const { user, database, setCurrentView, addPayment } = useContext(AppContext);
+      const [paymentForm, setPaymentForm] = useState({
+        teacherId: '',
+        hours: 1,
+        amount: 0
+      });
+
+      const teachers = database.users.filter(u => u.role === 'teacher');
+      
+      const calculateAmount = (teacherId, hours) => {
+        const teacher = teachers.find(t => t.id === parseInt(teacherId));
+        if (teacher && teacher.hourlyRate) {
+          return teacher.hourlyRate * hours;
+        }
+        return 0;
+      };
+
+      const handlePaymentSubmit = (e) => {
+        e.preventDefault();
+        if (paymentForm.teacherId && paymentForm.amount > 0) {
+          addPayment({
+            studentId: user.id,
+            teacherId: parseInt(paymentForm.teacherId),
+            amount: paymentForm.amount,
+            hours: paymentForm.hours
+          });
+          alert('Payment processed successfully!');
+          setPaymentForm({ teacherId: '', hours: 1, amount: 0 });
+        }
+      };
+
+      return (
+        <div className="min-h-screen bg-gray-900">
+          <header className="bg-gray-800 shadow-lg">
+            <div className="container mx-auto px-6 py-4 flex justify-between items-center">
+              <h1 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-600">
+                Payment System
+              </h1>
+              <button 
+                onClick={() => setCurrentView('dashboard')}
+                className="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg transition duration-300"
+              >
+                Back to Dashboard
+              </button>
+            </div>
+          </header>
+          
+          <main className="container mx-auto px-6 py-8">
+            <div className="max-w-2xl mx-auto">
+              <div className="bg-gray-800 p-6 rounded-xl shadow-lg">
+                <h2 className="text-2xl font-semibold mb-6">Make a Payment</h2>
+                
+                <form onSubmit={handlePaymentSubmit} className="space-y-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Select Teacher
+                    </label>
+                    <select
+                      value={paymentForm.teacherId}
+                      onChange={(e) => {
+                        const teacherId = e.target.value;
+                        const amount = calculateAmount(teacherId, paymentForm.hours);
+                        setPaymentForm({...paymentForm, teacherId, amount});
+                      }}
+                      className="w-full px-4 py-3 border border-gray-700 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                      required
+                    >
+                      <option value="">Choose a teacher</option>
+                      {teachers.map(teacher => (
+                        <option key={teacher.id} value={teacher.id}>
+                          {teacher.name} (₹{teacher.hourlyRate}/hour)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Number of Hours
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={paymentForm.hours}
+                      onChange={(e) => {
+                        const hours = parseInt(e.target.value);
+                        const amount = calculateAmount(paymentForm.teacherId, hours);
+                        setPaymentForm({...paymentForm, hours, amount});
+                      }}
+                      className="w-full px-4 py-3 border border-gray-700 bg-gray-700 text-white rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Total Amount
+                    </label>
+                    <div className="w-full px-4 py-3 border border-gray-700 bg-gray-700 text-white rounded-lg">
+                      ₹{paymentForm.amount.toFixed(2)}
+                    </div>
+                  </div>
+                  
+                  <div className="bg-gray-900 p-4 rounded-lg">
+                    <h3 className="text-lg font-semibold mb-2">Payment Details</h3>
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-300 mb-1">
+                            Card Number
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="1234 5678 9012 3456"
+                            className="w-full px-3 py-2 border border-gray-700 bg-gray-800 text-white rounded focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                            required
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-300 mb-1">
+                            CVV
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="123"
+                            className="w-full px-3 py-2 border border-gray-700 bg-gray-800 text-white rounded focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                            required
+                          />
+                        </div>
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-300 mb-1">
+                            Expiry Date
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="MM/YY"
+                            className="w-full px-3 py-2 border border-gray-700 bg-gray-800 text-white rounded focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                            required
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-300 mb-1">
+                            Name on Card
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="John Doe"
+                            className="w-full px-3 py-2 border border-gray-700 bg-gray-800 text-white rounded focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                            required
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <button
+                    type="submit"
+                    disabled={!paymentForm.teacherId || paymentForm.amount === 0}
+                    className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-600 px-6 py-3 rounded-lg text-lg font-semibold transition duration-300 flex items-center justify-center"
+                  >
+                    <i className="fas fa-lock mr-2"></i>
+                    Pay ₹{paymentForm.amount.toFixed(2)}
+                  </button>
+                </form>
+              </div>
+              
+              <div className="bg-gray-800 p-6 rounded-xl shadow-lg mt-8">
+                <h3 className="text-xl font-semibold mb-4">Payment History</h3>
+                {database.payments.filter(p => p.studentId === user?.id).length > 0 ? (
+                  <div className="space-y-4">
+                    {database.payments
+                      .filter(p => p.studentId === user?.id)
+                      .map(payment => {
+                        const teacher = database.users.find(u => u.id === payment.teacherId);
+                        return (
+                          <div key={payment.id} className="bg-gray-700 p-4 rounded-lg">
+                            <div className="flex justify-between items-center">
+                              <div>
+                                <h4 className="font-semibold">{teacher?.name || 'Unknown Teacher'}</h4>
+                                <p className="text-gray-300 text-sm">{new Date(payment.date).toLocaleDateString()}</p>
+                              </div>
+                              <div className="text-right">
+                                <p className="text-green-400 font-semibold">₹{payment.amount.toFixed(2)}</p>
+                                <p className="text-gray-300 text-sm">{payment.status}</p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                ) : (
+                  <p className="text-gray-400">No payment history found.</p>
+                )}
+              </div>
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    // Admin Page
+    function AdminPage() {
+      const { database, setCurrentView } = useContext(AppContext);
+      
+      return (
+        <div className="min-h-screen bg-gray-900">
+          <header className="bg-gray-800 shadow-lg">
+            <div className="container mx-auto px-6 py-4 flex justify-between items-center">
+              <h1 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-600">
+                Admin Dashboard
+              </h1>
+              <button 
+                onClick={() => setCurrentView('dashboard')}
+                className="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg transition duration-300"
+              >
+                Back to Dashboard
+              </button>
+            </div>
+          </header>
+          
+          <main className="container mx-auto px-6 py-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+              <div className="bg-blue-800 p-6 rounded-xl shadow-lg">
+                <h3 className="text-xl font-semibold mb-2">Total Users</h3>
+                <p className="text-4xl font-bold">{database.users.length}</p>
+              </div>
+              
+              <div className="bg-purple-800 p-6 rounded-xl shadow-lg">
+                <h3 className="text-xl font-semibold mb-2">Total Payments</h3>
+                <p className="text-4xl font-bold">{database.payments.length}</p>
+              </div>
+              
+              <div className="bg-green-800 p-6 rounded-xl shadow-lg">
+                <h3 className="text-xl font-semibold mb-2">Total Ratings</h3>
+                <p className="text-4xl font-bold">{database.ratings.length}</p>
+              </div>
+            </div>
+            
+            <div className="bg-gray-800 p-6 rounded-xl shadow-lg mb-8">
+              <h3 className="text-xl font-semibold mb-4">All Users</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-gray-700">
+                      <th className="pb-2">ID</th>
+                      <th className="pb-2">Name</th>
+                      <th className="pb-2">Email</th>
+                      <th className="pb-2">Role</th>
+                      <th className="pb-2">Rating</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {database.users.map(user => (
+                      <tr key={user.id} className="border-b border-gray-700">
+                        <td className="py-3">{user.id}</td>
+                        <td className="py-3">{user.name}</td>
+                        <td className="py-3">{user.email}</td>
+                        <td className="py-3 capitalize">{user.role}</td>
+                        <td className="py-3">{user.rating || 'N/A'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            
+            <div className="bg-gray-800 p-6 rounded-xl shadow-lg mb-8">
+              <h3 className="text-xl font-semibold mb-4">All Payments</h3>
+              {database.payments.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="border-b border-gray-700">
+                        <th className="pb-2">ID</th>
+                        <th className="pb-2">Student</th>
+                        <th className="pb-2">Teacher</th>
+                        <th className="pb-2">Amount</th>
+                        <th className="pb-2">Date</th>
+                        <th className="pb-2">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {database.payments.map(payment => {
+                        const student = database.users.find(u => u.id === payment.studentId);
+                        const teacher = database.users.find(u => u.id === payment.teacherId);
+                        return (
+                          <tr key={payment.id} className="border-b border-gray-700">
+                            <td className="py-3">{payment.id}</td>
+                            <td className="py-3">{student?.name || 'Unknown'}</td>
+                            <td className="py-3">{teacher?.name || 'Unknown'}</td>
+                            <td className="py-3">₹{payment.amount.toFixed(2)}</td>
+                            <td className="py-3">{new Date(payment.date).toLocaleDateString()}</td>
+                            <td className="py-3 capitalize">{payment.status}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="text-gray-400">No payments found.</p>
+              )}
+            </div>
+            
+            <div className="bg-gray-800 p-6 rounded-xl shadow-lg">
+              <h3 className="text-xl font-semibold mb-4">All Ratings</h3>
+              {database.ratings.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="border-b border-gray-700">
+                        <th className="pb-2">ID</th>
+                        <th className="pb-2">From</th>
+                        <th className="pb-2">To</th>
+                        <th className="pb-2">Rating</th>
+                        <th className="pb-2">Comment</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {database.ratings.map(rating => {
+                        const fromUser = database.users.find(u => u.id === rating.fromUserId);
+                        const toUser = database.users.find(u => u.id === rating.toUserId);
+                        return (
+                          <tr key={rating.id} className="border-b border-gray-700">
+                            <td className="py-3">{rating.id}</td>
+                            <td className="py-3">{fromUser?.name || 'Unknown'}</td>
+                            <td className="py-3">{toUser?.name || 'Unknown'}</td>
+                            <td className="py-3">
+                              <div className="flex items-center">
+                                {[...Array(5)].map((_, i) => (
+                                  <i 
+                                    key={i} 
+                                    className={`fas fa-star ${i < Math.floor(rating.rating) ? 'text-yellow-400' : 'text-gray-500'} ${i === Math.floor(rating.rating) && rating.rating % 1 > 0 ? 'text-yellow-400' : ''}`}
+                                  ></i>
+                                ))}
+                                <span className="ml-2">{rating.rating}</span>
+                              </div>
+                            </td>
+                            <td className="py-3">{rating.comment}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="text-gray-400">No ratings found.</p>
+              )}
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    // Render the app
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>
